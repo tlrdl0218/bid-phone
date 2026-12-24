@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 화면이 나라장터(공공데이터포털) 말고는 어디에도 연결하지 못하게 막는다. 인증키가 다른 곳으로 나가지 않게 하는 안전장치다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://apis.data.go.kr; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="입찰공고">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>입찰공고</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1a232d; --sub: #5d6975; --line: #e1e5e9; --back: #f2f4f6; --paper: #fff;
+  --blue: #1d5bb8; --green: #17714a; --red: #b0382c; --amber: #96560a; --input: #fffbea;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--back); color: var(--ink); min-height: 100vh;
+  font: 16px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+a { color: var(--blue); }
+
+#top, #view, #tabs > div { max-width: 640px; margin: 0 auto; }
+header { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+#top { padding: 12px 16px; }
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+h1 { font-size: 22px; letter-spacing: -.02em; }
+.refresh { height: 44px; padding: 0 14px; margin-right: -14px; color: var(--blue); font-weight: 600; }
+.status { font-size: 13px; color: var(--sub); }
+.progress { height: 3px; margin-top: 10px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--blue); transition: width .2s; }
+.filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.filters button { flex: none; height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 18px; font-size: 14px; color: var(--sub); }
+.filters button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+
+#view { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.alert { padding: 12px 16px; background: #fff4e0; border-bottom: 1px solid #f0dcb8; font-size: 14px; color: #6b3f05; }
+.alert.bad { background: #fdecea; border-color: #f3cdc8; color: #8c2a20; }
+.empty { padding: 48px 24px; text-align: center; color: var(--sub); }
+.foot { padding: 18px 16px; font-size: 13px; color: var(--sub); }
+
+ul { list-style: none; padding: 0; }
+.rows > li { display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.when { font-size: 12px; line-height: 1.45; color: var(--sub); white-space: nowrap; }
+.when b { display: block; font-size: 18px; line-height: 1.25; color: var(--ink); letter-spacing: -.02em; }
+.when.good b { color: var(--blue); }
+.when.soon b { color: var(--amber); }
+.flags { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 13px; font-weight: 600; color: var(--sub); }
+.flags .yes { color: var(--green); } .flags .no { color: var(--red); } .flags .new { color: var(--blue); }
+.flags .kind { margin-left: auto; font-weight: 400; }
+.rows h2 { font-size: 16px; line-height: 1.42; letter-spacing: -.01em; margin: 2px 0 4px; }
+.org, .money { font-size: 14px; color: var(--sub); }
+.money { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pick { display: flex; gap: 8px; margin-top: 12px; }
+.pick button { height: 40px; padding: 0 18px; border: 1px solid #cdd3d9; border-radius: 8px; font-size: 15px; font-weight: 600; }
+.pick .join[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #fff; }
+.pick .decline[aria-pressed=true] { background: #66717c; border-color: #66717c; color: #fff; }
+.pick .more { margin-left: auto; padding: 0 4px; border: 0; color: var(--blue); }
+.declined h2, .declined .when b { color: #8b959e; font-weight: 500; }
+.declined .flags, .declined .org, .declined .money, .declined .when { opacity: .6; }
+
+.detail { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid var(--line); }
+dl { display: grid; grid-template-columns: 84px 1fr; gap: 6px 10px; font-size: 14px; }
+dt { color: var(--sub); }
+dd { white-space: pre-line; }
+.links { margin: 14px 0; border-top: 1px solid var(--line); }
+.links a { display: block; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; text-decoration: none; }
+.links a.main { font-weight: 600; }
+label { display: block; margin-top: 12px; font-size: 14px; font-weight: 600; }
+label small, .hint { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--sub); }
+input, textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #cdd3d9; border-radius: 8px; background: var(--input); font-size: 16px; font-weight: 400; }
+textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+
+.removed { background: var(--paper); border-bottom: 1px solid var(--line); }
+.removed summary { padding: 15px 16px; font-weight: 600; cursor: pointer; }
+.removed li { padding: 11px 16px; border-top: 1px solid var(--line); font-size: 14px; }
+.removed li span { display: block; font-size: 13px; color: var(--sub); }
+.removed a { color: var(--ink); text-decoration: none; }
+
+.panel { margin: 16px; padding: 18px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.panel h2 { font-size: 17px; }
+.panel h2 + p { margin-top: 4px; }
+.panel label:first-child { margin-top: 0; }
+.primary { width: 100%; height: 50px; margin-top: 18px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; }
+.second { width: 100%; height: 46px; margin-top: 10px; border: 1px solid #cdd3d9; border-radius: 10px; background: var(--paper); font-weight: 600; }
+.danger { color: var(--red); }
+
+.report h2 { padding: 4px 0 14px; font-size: 21px; text-align: center; letter-spacing: -.02em; }
+.report .meta { padding-bottom: 8px; border-bottom: 2px solid #404a54; font-size: 13px; }
+.report h3 { margin-top: 18px; font-size: 16px; }
+.report ol { list-style: none; padding: 0; margin-top: 8px; border-top: 1px solid #a6adb4; }
+.report ol li { display: grid; grid-template-columns: 22px 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.report ol b { display: block; line-height: 1.45; }
+.report .pair { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.report .total { padding: 10px; background: #eceef0; border-bottom: 1px solid #a6adb4; font-size: 14px; font-weight: 600; }
+.report .none { margin-top: 8px; font-weight: 600; color: var(--red); }
+.send { margin: 0 16px; }
+
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--paper); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+#tabs > div { display: flex; }
+#tabs button { flex: 1; height: 56px; font-size: 12px; color: var(--sub); }
+#tabs svg { display: block; width: 23px; height: 23px; margin: 0 auto 1px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#tabs button[aria-current=page] { color: var(--blue); font-weight: 600; }
+#toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 10px; background: #1a232d; color: #fff; font-size: 14px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div id="top"></div></header>
+<main id="view"></main>
+<nav id="tabs" aria-label="화면" hidden><div>
+  <button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>공고</button>
+  <button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>보고서</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>설정</button>
+</div></nav>
+<div id="toast" role="status" hidden></div>
+
+<!-- PC 프로그램(bid_monitor.py)과 같은 값. 거기서 바꾸면 여기도 바꾼다(tests/test_phone_app.py가 다르면 알려 준다). -->
+<script type="application/json" id="rules">
+{
+  "core": ["태양광", "BIPV", "건물일체형"],
+  "exclude": ["홍보", "교육", "세미나", "워크숍", "학술", "만족도", "설문", "행사", "인쇄", "기념품", "영상제작", "디자인", "홈페이지", "책자", "리플렛", "용역", "풍력"],
+  "titleExclude": ["소방공사", "소방설비", "소화설비", "화재감지", "화재예방", "화재방지", "모니터링", "연구용", "성능시험장치", "회수장비"],
+  "lookbackDays": 28,
+  "windowDays": 7,
+  "maxFutureDays": 365,
+  "prepMinDays": 7,
+  "prepMaxDays": 14,
+  "prepNextDays": 30,
+  "impossiblePenalty": 40,
+  "minAmount": 100000,
+  "noLimitTexts": ["전국(지역제한 없음)", "전국", "지역제한 없음", "지역제한없음", "지역 제한 없음"],
+  "unifiedProvince": "전남광주통합특별시",
+  "unifiedFormer": ["전라남도", "광주광역시"],
+  "provinces": {
+    "서울특별시": ["서울", "서울시"], "부산광역시": ["부산", "부산시"], "대구광역시": ["대구", "대구시"],
+    "인천광역시": ["인천", "인천시"], "광주광역시": [], "대전광역시": ["대전", "대전시"],
+    "울산광역시": ["울산", "울산시"], "세종특별자치시": ["세종", "세종시"], "경기도": ["경기"],
+    "강원특별자치도": ["강원", "강원도"], "충청북도": ["충북"], "충청남도": ["충남"],
+    "전북특별자치도": ["전북", "전라북도"], "전라남도": ["전남"], "경상북도": ["경북"], "경상남도": ["경남"],
+    "제주특별자치도": ["제주", "제주도"], "전남광주통합특별시": []
+  }
+}
+</script>
+<script>
+"use strict";
+/* 입찰공고 폰 웹 앱.
+ * 폰 화면이 나라장터(공공데이터포털)에서 공고를 직접 받아 온다. 서버도 회사 PC도 거치지 않는다.
+ * 인증키와 적은 내용은 이 폰의 저장소(localStorage)에만 남는다. 이 파일은 공개된 주소에 올라가므로
+ * 키나 회사 정보를 넣지 않는다. 아이폰 구버전에서 화면 전체가 멈추지 않게 정규식 뒤쪽 보기((?<!…))는 쓰지 않는다. */
+
+const RULES = JSON.parse(document.getElementById("rules").textContent);
+const API = "https://apis.data.go.kr/1230000/ad/BidPublicInfoService/";
+const OPERATIONS = {
+  "공사": {list: "getBidPblancListInfoCnstwkPPSSrch", amount: "getBidPblancListInfoCnstwkBsisAmount"},
+  "물품": {list: "getBidPblancListInfoThngPPSSrch", amount: "getBidPblancListInfoThngBsisAmount"},
+};
+const REGION_OPERATION = "getBidPblancListInfoPrtcptPsblRgn";
+const JOIN = "참가", DECLINE = "불가";
+const POSSIBLE = "가능", IMPOSSIBLE = "불가", CHECK = "확인필요";
+
+// ───────────── 날짜(언제나 한국 시각) ─────────────
+const DAY = 86400000;
+const kstNow = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+const dayNumber = text => Date.UTC(+text.slice(0, 4), +text.slice(5, 7) - 1, +text.slice(8, 10)) / DAY;
+const dayText = number => new Date(number * DAY).toISOString().slice(0, 10);
+const weekday = text => "일월화수목금토"[new Date(dayNumber(text) * DAY).getUTCDay()];
+const shortDate = text => `${+text.slice(5, 7)}/${+text.slice(8, 10)}(${weekday(text)})`;
+const longDate = text => `${text.slice(0, 10).replace(/-/g, ".")}(${weekday(text)})`;
+const won = amount => `${amount.toLocaleString("ko-KR")}원`;
+
+function dueLabel(due, now) {
+  if (!due) return "미정";
+  if (dayNumber(due) - dayNumber(now) > 180) return due.slice(0, 10);
+  return `${shortDate(due)} ${due.slice(11)}`.trim();
+}
+
+// ───────────── 규칙: PC 프로그램(bid_monitor.py)에서 옮긴 것 ─────────────
+function clean(value) {
+  let text = String(value === null || value === undefined ? "" : value);
+  if (text.includes("&")) {
+    text = new DOMParser().parseFromString(text.replace(/</g, "&lt;"), "text/html").documentElement.textContent;
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function contains(text, word) {
+  const low = text.toLowerCase(), target = word.toLowerCase();
+  if (!target) return false;
+  if (!/^[a-z]{1,4}$/.test(target)) return low.includes(target);
+  return new RegExp(`(^|[^a-z])${target}(?![a-z])`).test(low); // PVC 속의 PV처럼 우연히 들어간 약어는 뺀다
+}
+
+function longestOnly(words) {
+  return words.filter(word => !words.some(other => other !== word && other.includes(word)));
+}
+
+// "교육청"·"교육지원청" 같은 기관 이름 때문에 학교 태양광 공사가 제외어 "교육"에 걸리지 않게 한다.
+function withoutEducationNames(text) {
+  return text.replace(/교육(?=지원청|청|환경|시설|센터|연수원|연구원|정보원|문화회관|문화관|문화원|대학|원|관(?!련|리)|동(?!영상))/g, "");
+}
+
+function when(value) {
+  const found = clean(value).match(/^(20\d\d)-?(\d\d)-?(\d\d)(?:\D*(\d\d):?(\d\d))?/);
+  if (!found) return "";
+  const [, year, month, day, hour, minute] = found;
+  const time = hour && `${hour}:${minute}` !== "00:00" ? ` ${hour}:${minute}` : "";
+  return `${year}-${month}-${day}${time}`;
+}
+
+// 물품 공고의 규격에 적힌 용량. 실무 계산법대로 "모듈 W × 수량"이 먼저고, 없으면 적힌 kW를 쓴다.
+// 인버터 용량은 총용량이 아니므로 "인버터"와 같은 줄에 적힌 kW는 읽지 않는다. mW(밀리와트)도 읽지 않는다.
+function capacityOf(spec) {
+  const modules = [], written = [];
+  for (const part of spec.split(/[\n/]/)) {
+    for (const [, watt, count] of part.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*[wW][pP]?(?![a-zA-Z])\s*(?:\([^)]*\)\s*)?[*xX×]?\s*(\d[\d,]*)\s*(?:장|매|ea)/gi)) {
+      modules.push(watt.replace(/,/g, "") * count.replace(/,/g, "") / 1000);
+    }
+    if (/인버터|inverter|PCS/i.test(part)) continue;
+    for (const [pattern, unit, scale] of [
+      [/(\d[\d,]*(?:\.\d+)?)\s*(?:[kK][wW]|㎾)(?![a-zA-Z])/g, "kW", 1],
+      [/(\d[\d,]*(?:\.\d+)?)\s*(?:M[wW]|mw|㎿)(?![a-zA-Z])/g, "MW", 1000],
+    ]) {
+      for (const [, number] of part.matchAll(pattern)) written.push({kw: number.replace(/,/g, "") * scale, text: number.replace(/,/g, "") + unit});
+    }
+  }
+  const module = Math.max(0, ...modules);
+  if (module) return `${Math.round(module * 1000) / 1000}kW`;
+  const best = written.sort((a, b) => b.kw - a.kw)[0];
+  return best && best.kw ? best.text : "";
+}
+
+function toNotice(item, kind) {
+  const first = (...names) => names.map(name => clean(item[name])).find(Boolean) || "";
+  let title = first("bidNtceNm");
+  if (first("reNtceYn").toUpperCase() === "Y" && title && !title.includes("재공고")) title = `[재공고] ${title}`;
+  const no = first("bidNtceNo"), round = first("bidNtceOrd");
+
+  const limited = {Y: "업종제한 있음(원문 확인)", N: "업종제한 없음"}[first("indstrytyLmtYn").toUpperCase()];
+  const license = first("indstrytyNm", "lcnsLmtNm", "dtilPrdctClsfcNoNm") || limited || "";
+  const spec = String(item.prdctSpecNm || "").split(/[\r\n]+/).map(clean).filter(Boolean).join("\n"), capacity = capacityOf(spec);
+
+  let duty = "", dutyNote = "";
+  if (first("rgnDutyJntcontrctYn").toUpperCase() === "Y") {
+    duty = [1, 2, 3].map(i => first(`jntcontrctDutyRgnNm${i}`)).filter(Boolean).join(", ") || "지역 미상";
+    const rate = first("rgnDutyJntcontrctRt");
+    dutyNote = `${duty} 업체와 공동도급 필요${/^[1-9]\d*(\.\d+)?$/.test(rate) ? `(지역업체 지분 ${rate}%)` : ""}`;
+  }
+  const files = [];
+  for (let i = 1; i <= 10; i++) {
+    const url = first(`ntceSpecDocUrl${i}`);
+    if (/^https?:\/\//.test(url)) files.push([first(`ntceSpecFileNm${i}`) || `첨부파일 ${i}`, url]);
+  }
+  const link = first("bidNtceDtlUrl", "bidNtceUrl");
+  return {
+    no, round, id: `${no}-${round}`, kind, title,
+    org: first("ntceInsttNm", "dminsttNm"), user: first("dminsttNm"),
+    posted: when(first("bidNtceDt", "rgstDt")), due: when(first("bidClseDt", "opengDt")),
+    opens: when(first("opengDt", "rbidOpengDt")), registerBy: when(first("bidQlfctRgstDt")),
+    amount: ["presmptPrce", "asignBdgtAmt", "bdgtAmt"].map(name => Number(first(name))).find(value => value > 0) || 0,
+    contract: first("cntrctCnclsMthdNm"), method: first("bidMethdNm"),
+    license, spec, capacity, duty, dutyNote,
+    delivery: when(first("dlvrTmlmtDt")) || (Number(first("dlvrDaynum")) > 0 ? `${Number(first("dlvrDaynum"))}일` : ""),
+    officer: first("ntceInsttOfclNm"), tel: first("ntceInsttOfclTelNo"),
+    url: /^https?:\/\//.test(link) ? link
+      : `https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=${encodeURIComponent(no)}&bidPbancOrd=${encodeURIComponent(round)}`,
+    files, cancelled: first("ntceKindNm").includes("취소"),
+  };
+}
+
+function isExpired(due, now) {
+  return Boolean(due) && (dayNumber(due) < dayNumber(now) || (due.length > 10 && due < now));
+}
+
+// 목록에서 빼는 이유. 빼지 않으면 "".
+function removalReason(notice, exclude, now) {
+  if (notice.cancelled) return "취소된 공고";
+  const inTitle = longestOnly(RULES.titleExclude.filter(word => contains(notice.title, word)));
+  if (inTitle.length) return `공고명에 있는 단어: ${inTitle.slice(0, 3).join(", ")}`;
+  const text = [notice.title, notice.kind, notice.license, notice.dutyNote].join(" ");
+  const withoutNames = withoutEducationNames(text);
+  const words = longestOnly(exclude.filter(word => contains(word === "교육" ? withoutNames : text, word)));
+  if (words.length) return `제외 키워드: ${words.slice(0, 3).join(", ")}`;
+  if (notice.method.includes("시담") || notice.contract.includes("시담")) return "수의시담 (계약할 업체가 이미 정해진 공고)";
+  if (isExpired(notice.due, now)) return "마감 지남";
+  return "";
+}
+
+const PROVINCE_OF = new Map(Object.entries(RULES.provinces).flatMap(([name, aliases]) => [name, ...aliases].map(alias => [alias, name])));
+const REGION_UNIT = /^[가-힣0-9]{1,12}(시|군|구|읍|면|동|가|리)$/;
+
+// strict: 공고의 참가가능지역(못 읽는 낱말이 있으면 판단하지 않음). 회사 주소는 도로명이 나오면 거기서 멈춘다.
+function parseRegion(text, strict) {
+  const [head, ...rest] = clean(text).replace(/^[[\]]+|[[\]]+$/g, "").trim().split(" ");
+  const province = PROVINCE_OF.get(head);
+  if (!province) return null;
+  const units = [];
+  for (const word of rest) {
+    if (REGION_UNIT.test(word)) units.push(word);
+    else if (strict) return null;
+    else break;
+  }
+  return {province, units};
+}
+
+function readLocations(text) {
+  const entries = text.split(/[,;\n/]+/).map(entry => entry.trim()).filter(Boolean);
+  const parsed = entries.map(entry => parseRegion(entry, false));
+  return {locations: parsed.filter(Boolean), unread: entries.filter((_, index) => !parsed[index])};
+}
+
+function matchRegion(company, region) {
+  if (company.province !== region.province) {
+    if (region.province === RULES.unifiedProvince && RULES.unifiedFormer.includes(company.province)) {
+      // 옛 전라남도·광주광역시 주소는 통합특별시 안이다.
+    } else if (company.province === RULES.unifiedProvince && RULES.unifiedFormer.includes(region.province)) {
+      return "unknown";
+    } else return "no";
+  }
+  for (let i = 0; i < region.units.length; i++) {
+    if (i >= company.units.length) return "unknown"; // 공고가 회사 주소보다 자세하다(공고 "수원시 영통구", 회사 "수원시")
+    if (company.units[i] !== region.units[i]) return "no";
+  }
+  return "yes";
+}
+
+function bestMatch(locations, region) {
+  if (!region) return "unknown";
+  const results = locations.map(location => matchRegion(location, region));
+  return results.includes("yes") ? "yes" : results.includes("unknown") ? "unknown" : "no";
+}
+
+// 확실하지 않으면 "확인필요". 잘못된 "불가"는 들어갈 수 있는 공고를 놓치게 한다.
+function verdictOf(region, duty, locations) {
+  if (!region) return CHECK;
+  const matches = text => text.split(",").filter(part => part.trim()).map(part => bestMatch(locations, parseRegion(part, true)));
+  let verdict = CHECK;
+  if (RULES.noLimitTexts.includes(region)) verdict = POSSIBLE;
+  else if (locations.length) {
+    const results = matches(region);
+    verdict = results.includes("yes") ? POSSIBLE : results.includes("unknown") || !results.length ? CHECK : IMPOSSIBLE;
+  }
+  return verdict === POSSIBLE && duty && !(locations.length && matches(duty).includes("yes")) ? CHECK : verdict;
+}
+
+function ddayOf(due, now) {
+  if (!due) return {days: null, text: "확인필요"};
+  const days = dayNumber(due) - dayNumber(now);
+  if (days < 0) return {days: null, text: "마감"};
+  if (days > RULES.maxFutureDays) return {days: null, text: "장기공고"};
+  return {days, text: days ? `D-${days}` : "오늘마감"};
+}
+
+function scoreOf(dday, verdict) {
+  const {days, text} = dday;
+  let score = 40;
+  if (text === "확인필요") score += 28;
+  else if (text === "장기공고") score += 18;
+  else if (days < RULES.prepMinDays) score += 12;
+  else if (days <= RULES.prepMaxDays) score += 30;
+  else if (days <= RULES.prepNextDays) score += 20;
+  else if (days <= 60) score += 14;
+  else score += days <= 180 ? 7 : 2;
+  return Math.max(0, score - (verdict === IMPOSSIBLE ? RULES.impossiblePenalty : 0));
+}
+
+// 공고마다 가장 새 차수 하나만 남긴다. 나중 차수가 취소공고면 그 공고는 취소된 것이다.
+function latestRounds(rows, core) {
+  const latest = new Map();
+  for (const {kind, item} of rows) {
+    const notice = toNotice(item, kind);
+    if (!notice.no || !core.some(word => contains(notice.title, word))) continue;
+    const seen = latest.get(notice.no);
+    if (!seen || Number(notice.round) > Number(seen.round)) latest.set(notice.no, notice);
+  }
+  return [...latest.values()];
+}
+
+function sortOut(notices, {exclude, locations, details, now}) {
+  const list = [], removed = [];
+  for (const notice of notices) {
+    const reason = removalReason(notice, exclude, now);
+    if (reason) { removed.push({...notice, reason}); continue; }
+    const found = details[notice.id] || {};
+    const verdict = verdictOf(found.region || "", notice.duty, locations), dday = ddayOf(notice.due, now);
+    list.push({...notice, region: found.region || "", amount: notice.amount || found.amount || 0,
+      verdict, days: dday.days, dday: dday.text, score: scoreOf(dday, verdict)});
+  }
+  const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  list.sort((a, b) => b.score - a.score || byText(a.due.slice(0, 10) || "9999", b.due.slice(0, 10) || "9999") || byText(a.title, b.title));
+  removed.sort((a, b) => byText(b.posted, a.posted));
+  return {list, removed};
+}
+
+// 나라장터는 한 번에 7일 이상을 물으면 거절한다.
+function queryWindows(today) {
+  const compact = number => dayText(number).replace(/-/g, "");
+  const windows = [];
+  for (let back = 0; back < RULES.lookbackDays; back += RULES.windowDays) {
+    const end = dayNumber(today) - back;
+    windows.push([`${compact(end - RULES.windowDays + 1)}0000`, `${compact(end)}2359`]);
+  }
+  return windows;
+}
+
+// ───────────── 폰에 저장 ─────────────
+const STORE_NAME = "bid-phone:v1"; // 바꾸면 적어 둔 내용이 끊긴다
+const emptyStore = () => ({
+  key: "", locations: "", core: RULES.core, exclude: RULES.exclude,
+  notices: [], details: {}, known: {}, fetchedAt: "", warning: "",
+  marks: {}, opinion: "", opinionDay: "",
+});
+
+function loadStore() {
+  try { return {...emptyStore(), ...JSON.parse(localStorage.getItem(STORE_NAME) || "{}")}; }
+  catch { return emptyStore(); }
+}
+
+function save() {
+  try { localStorage.setItem(STORE_NAME, JSON.stringify(store)); }
+  catch { toast("이 폰에 저장하지 못했습니다. 사생활 보호 모드이면 꺼 주세요."); }
+}
+
+let store = loadStore();
+const ui = {tab: "list", filter: "all", open: "", busy: false, again: false, percent: 0, error: "", editKey: false};
+
+// ───────────── 나라장터에서 받기 ─────────────
+class ApiError extends Error {
+  constructor(message, fatal = false) { super(message); this.fatal = fatal; } // fatal: 다시 물어도 같은 답이 온다
+}
+
+async function requestOnce(url) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20000);
+  let text;
+  try { text = await (await fetch(url, {signal: abort.signal})).text(); }
+  catch { throw new ApiError("나라장터에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요."); }
+  finally { clearTimeout(timer); }
+
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* 오류는 XML이나 일반 글자로 오기도 한다 */ }
+  const response = (data && data.response) || {};
+  if (response.header && ["00", "0"].includes(String(response.header.resultCode))) {
+    const body = response.body || {};
+    const items = body.items && !Array.isArray(body.items) ? body.items.item : body.items;
+    return {items: [].concat(items || []).filter(item => item && typeof item === "object"), total: Number(body.totalCount) || 0};
+  }
+  if (/LIMITED_NUMBER|limit exceeded|too many/i.test(text)) {
+    throw new ApiError("오늘 나라장터를 조회할 수 있는 횟수를 다 썼습니다. 내일 다시 열어 주세요.", true);
+  }
+  if (/SERVICE_?KEY|ACCESS_DENIED|EXPIRED|unauthorized|forbidden/i.test(text)) {
+    throw new ApiError("인증키를 나라장터가 받아 주지 않습니다. 키를 다시 확인해 주세요.", true);
+  }
+  throw new ApiError("나라장터가 오류를 돌려주었습니다. 잠시 뒤 다시 받아 주세요.");
+}
+
+async function callApi(operation, params) {
+  const url = `${API}${operation}?${new URLSearchParams({serviceKey: store.key, pageNo: 1, numOfRows: 100, type: "json", ...params})}`;
+  try { return await requestOnce(url); }
+  catch (error) {
+    if (error.fatal) throw error;
+    await new Promise(resolve => setTimeout(resolve, 800));
+    return requestOnce(url);
+  }
+}
+
+// 여섯 건씩 같이 묻는다. 여태 답한 것이 하나도 없으면 나라장터가 멈춘 것으로 보고 나머지는 묻지 않는다(몇 분씩 기다리지 않게).
+// 묻지 않은 것도 실패로 센다. 안 세면 빠진 공고가 있는데도 다 받은 것처럼 보인다.
+async function askAll(jobs, ask, from, to) {
+  const queue = [...jobs];
+  let done = 0, failed = 0, lastError = null;
+  await Promise.all(Array.from({length: 6}, async () => {
+    while (queue.length) {
+      const job = queue.shift();
+      try {
+        if (lastError && (lastError.fatal || failed === done)) throw lastError;
+        await ask(job);
+      } catch (error) { failed++; lastError = error; }
+      done++;
+      ui.percent = from + (to - from) * done / jobs.length; // 막대만 움직인다. 화면을 다시 그리면 그 순간 누른 단추가 먹지 않는다.
+      const bar = document.querySelector(".progress i");
+      if (bar) bar.style.width = `${ui.percent}%`;
+    }
+  }));
+  return {failed, lastError};
+}
+
+async function fetchList(today) {
+  const jobs = Object.keys(OPERATIONS).flatMap(kind => store.core.flatMap(word =>
+    queryWindows(today).map(([start, end]) => ({kind, word, start, end}))));
+  const rows = [];
+  const {failed, lastError} = await askAll(jobs, async ({kind, word, start, end}) => {
+    for (let page = 1; page <= 5; page++) {
+      const {items, total} = await callApi(OPERATIONS[kind].list,
+        {inqryDiv: 1, inqryBgnDt: start, inqryEndDt: end, bidNtceNm: word, pageNo: page});
+      rows.push(...items.map(item => ({kind, item})));
+      if (!items.length || page * 100 >= total) break;
+    }
+  }, 0, 70);
+  if (lastError && (lastError.fatal || failed === jobs.length)) throw lastError;
+  return {rows, failed, asked: jobs.length};
+}
+
+async function fetchRegion(notice) {
+  const names = [];
+  for (let page = 1; page <= 10; page++) { // 동·리 단위로 89줄까지 오는 공고가 있어 끝까지 받는다
+    const {items} = await callApi(REGION_OPERATION, {inqryDiv: 2, bidNtceNo: notice.no, bidNtceOrd: notice.round, pageNo: page});
+    names.push(...items.map(item => clean(item.prtcptPsblRgnNm)).filter(Boolean));
+    if (items.length < 100) break;
+  }
+  return [...new Set(names)].join(", ") || RULES.noLimitTexts[0];
+}
+
+async function fetchAmount(notice) {
+  const {items} = await callApi(OPERATIONS[notice.kind].amount, {inqryDiv: 2, bidNtceNo: notice.no, bidNtceOrd: notice.round});
+  const amount = items.length ? Number(clean(items[0].bssamt)) : 0;
+  return amount >= RULES.minAmount ? amount : 0;
+}
+
+// 목록에 남은 공고만 참가가능지역과 (추정가격이 없으면) 기초금액을 묻는다. 한 번 받은 지역은 다시 묻지 않는다.
+async function fetchDetails(notices) {
+  const needs = notices.filter(notice => {
+    const found = store.details[notice.id] || {};
+    return !found.region || !(notice.amount || found.amount);
+  });
+  const {failed} = await askAll(needs, async notice => {
+    const found = store.details[notice.id] = {...store.details[notice.id]};
+    if (!found.region) found.region = await fetchRegion(notice);
+    if (!notice.amount && !found.amount) found.amount = await fetchAmount(notice);
+  }, 70, 100);
+  return failed;
+}
+
+async function refresh() {
+  if (!store.key) return;
+  if (ui.busy) { ui.again = true; return; } // 받는 중에 검색어나 키를 바꾼 경우
+  const session = store; // 받는 사이에 '모두 지우기'를 누르면 달라진다. 그때는 받은 것을 버린다.
+  const stopIfCleared = () => { if (store !== session) throw new ApiError(""); };
+  Object.assign(ui, {busy: true, percent: 0, error: ""});
+  render();
+  try {
+    const now = kstNow(), today = now.slice(0, 10), firstRun = !store.fetchedAt;
+    const {rows, failed, asked} = await fetchList(today);
+    stopIfCleared();
+    const fresh = latestRounds(rows, store.core);
+    const byNumber = new Map(failed ? store.notices.map(notice => [notice.no, notice]) : []); // 일부가 실패하면 전에 받은 공고를 남겨 둔다
+    for (const notice of fresh) { // 새 차수가 든 조회만 실패했으면 전에 받은 새 차수를 예전 차수로 덮지 않는다
+      const seen = byNumber.get(notice.no);
+      if (!seen || Number(notice.round) >= Number(seen.round)) byNumber.set(notice.no, notice);
+    }
+    for (const [no, mark] of Object.entries(store.marks)) {
+      if (byNumber.has(no)) mark.notice = byNumber.get(no);
+      else if (!isExpired(mark.notice.due, now)) byNumber.set(no, mark.notice); // 4주가 지나도 고른 공고는 마감까지 목록에 둔다
+      else if (dayNumber(today) - dayNumber(mark.notice.due) > 60) delete store.marks[no];
+    }
+    const notices = [...byNumber.values()];
+
+    const unread = await fetchDetails(sortOut(notices, {exclude: store.exclude, locations: [], details: store.details, now}).list);
+    stopIfCleared();
+    const known = failed ? {...store.known} : {};
+    for (const {no} of notices) known[no] = no in store.known ? store.known[no] : firstRun ? "" : today;
+    const ids = new Set(notices.map(notice => notice.id));
+    store.details = Object.fromEntries(Object.entries(store.details).filter(([id]) => ids.has(id)));
+    Object.assign(store, {notices, known, fetchedAt: now, warning: [
+      failed && `나라장터 조회 ${asked}번 중 ${failed}번이 실패해 빠진 공고가 있을 수 있습니다.`,
+      unread && `공고 ${unread}건은 참가가능지역을 확인하지 못했습니다.`,
+    ].filter(Boolean).join(" ")});
+    save();
+  } catch (error) {
+    if (!(error instanceof ApiError)) console.error(error);
+    if (store === session) ui.error = error instanceof ApiError ? error.message : "공고를 정리하다가 오류가 났습니다. 다시 받아 주세요.";
+  }
+  ui.busy = false;
+  render();
+  if (ui.again) { ui.again = false; refresh(); }
+}
+
+function refreshIfOld() {
+  if (!store.fetchedAt) return;
+  const minutes = (Date.parse(`${kstNow().replace(" ", "T")}Z`) - Date.parse(`${store.fetchedAt.replace(" ", "T")}Z`)) / 60000;
+  if (minutes >= 60) refresh();
+}
+
+// ───────────── 화면 ─────────────
+function h(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
+    else if (name === "value") node.value = value;
+    else node.setAttribute(name, value === true ? "" : value);
+  }
+  node.append(...children.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false && child !== ""));
+  return node;
+}
+
+function toast(message) {
+  const box = document.getElementById("toast");
+  box.textContent = message;
+  box.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { box.hidden = true; }, 3500);
+}
+
+function currentNotices(now = kstNow()) {
+  return sortOut(store.notices, {exclude: store.exclude, locations: readLocations(store.locations).locations, details: store.details, now});
+}
+
+const isNew = (notice, now) => store.known[notice.no] === now.slice(0, 10);
+const pickOf = notice => (store.marks[notice.no] || {}).pick || "";
+
+const FILTERS = [
+  ["all", "전체", () => true],
+  ["new", "신규", (notice, now) => isNew(notice, now)],
+  ["todo", "안 고름", notice => !pickOf(notice)],
+  ["join", "참가", notice => pickOf(notice) === JOIN],
+];
+
+function fetchedLabel(now) {
+  const days = dayNumber(now) - dayNumber(store.fetchedAt), time = store.fetchedAt.slice(11);
+  return `${days === 0 ? "오늘" : days === 1 ? "어제" : shortDate(store.fetchedAt)} ${time}에 받음`;
+}
+
+function render() {
+  const ready = Boolean(store.key && store.fetchedAt);
+  const tabs = document.getElementById("tabs");
+  tabs.hidden = !ready;
+  for (const button of tabs.querySelectorAll("button")) {
+    if (button.dataset.tab === ui.tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  renderTop();
+  const view = !ready ? startView : {list: listView, report: reportView, settings: settingsView}[ui.tab];
+  document.getElementById("view").replaceChildren(...view().flat(Infinity).filter(Boolean));
+  document.querySelectorAll("textarea").forEach(fit);
+}
+
+function fit(area) { // 글 칸을 적은 만큼 늘린다. 줄였다 늘리는 사이에 화면이 위로 튀지 않게 제자리로 돌린다
+  const place = scrollY;
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight + 2}px`;
+  if (scrollY !== place) scrollTo(0, place);
+}
+
+function renderTop() {
+  const ready = Boolean(store.key && store.fetchedAt), onList = ready && ui.tab === "list", now = kstNow();
+  const parts = [h("div", {class: "bar"},
+    h("h1", null, !ready ? "입찰공고" : {list: "입찰공고", report: "보고서", settings: "설정"}[ui.tab]),
+    onList && h("button", {class: "refresh", onclick: refresh, disabled: ui.busy}, ui.busy ? "받는 중" : "새로 받기"))];
+  if (onList) {
+    parts.push(h("p", {class: "status"}, fetchedLabel(now)));
+    const {list} = currentNotices(now);
+    parts.push(h("div", {class: "filters"}, FILTERS.map(([name, label, test]) =>
+      h("button", {"aria-pressed": String(ui.filter === name), onclick: () => { ui.filter = name; scrollTo(0, 0); render(); }},
+        `${label} ${list.filter(notice => test(notice, now)).length}`))));
+  }
+  if (ui.busy) parts.push(h("div", {class: "progress"}, h("i", {style: `width:${ui.percent}%`})));
+  const top = document.getElementById("top"), filters = top.querySelector(".filters"), left = filters ? filters.scrollLeft : 0;
+  top.replaceChildren(...parts);
+  if (left && top.querySelector(".filters")) top.querySelector(".filters").scrollLeft = left;
+}
+
+function startView() {
+  const onIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const key = h("input", {value: store.key, autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false"});
+  const places = h("textarea", {value: store.locations, placeholder: "예: 경기도 수원시, 부산광역시 해운대구"});
+  const start = () => {
+    if (!key.value.trim()) return key.focus();
+    store.key = readKey(key.value);
+    store.locations = places.value.trim();
+    save();
+    refresh();
+  };
+  return [
+    onIphone && !installed && h("section", {class: "panel"},
+      h("h2", null, "먼저 홈 화면에 추가해 주세요"),
+      h("p", {class: "hint"}, "사파리의 공유 메뉴에서 ‘홈 화면에 추가’를 누르고, 홈 화면에 생긴 아이콘으로 다시 열어 주세요. "
+        + "사파리에 적은 내용은 홈 화면 앱으로 옮겨지지 않습니다.")),
+    h("section", {class: "panel"},
+      h("h2", null, "나라장터 태양광 공고를 폰에서 바로 받습니다"),
+      h("p", {class: "hint"}, "처음 한 번만 넣으면 됩니다. 넣은 내용은 이 폰에만 저장됩니다."),
+      h("label", null, "공공데이터포털 인증키",
+        h("small", null, "data.go.kr 마이페이지의 ‘일반 인증키(Decoding)’입니다. 회사 PC 프로그램에 넣은 키를 그대로 써도 됩니다."), key),
+      h("label", null, "회사 소재지 (본사와 지사)",
+        h("small", null, "쉼표로 이어 적으면 지역제한 공고에 참가할 수 있는지 표시합니다. 나중에 설정에서 적어도 됩니다."), places),
+      ui.error && h("p", {class: "alert bad", role: "alert", style: "margin:14px 0 0"}, ui.error),
+      h("button", {class: "primary", onclick: start, disabled: ui.busy}, ui.busy ? "공고를 받는 중" : "공고 받기")),
+  ];
+}
+
+function readKey(text) {
+  const key = text.replace(/\s+/g, "");
+  try { return /%[0-9a-f]{2}/i.test(key) ? decodeURIComponent(key) : key; } catch { return key; } // Encoding 키를 붙여넣은 경우
+}
+
+function listView() {
+  const now = kstNow(), {list, removed} = currentNotices(now);
+  const shown = list.filter(notice => FILTERS.find(([name]) => name === ui.filter)[2](notice, now));
+  const cancelled = removed.filter(notice => notice.cancelled && pickOf(notice) === JOIN);
+  const emptyText = {all: "지금 들어갈 수 있는 공고가 없습니다.", new: "새로 올라온 공고가 없습니다.",
+    todo: "모두 골랐습니다. 아래 보고서에서 확인하세요.", join: "참가로 고른 공고가 없습니다."}[ui.filter];
+  const removedList = h("ul");
+  return [
+    ui.error && h("p", {class: "alert bad", role: "alert"}, `${ui.error} 아래는 전에 받은 공고입니다.`),
+    store.warning && h("p", {class: "alert", role: "alert"}, store.warning),
+    cancelled.length > 0 && h("p", {class: "alert bad", role: "alert"},
+      `참가로 고른 공고가 취소됐습니다: ${cancelled.map(notice => notice.title).join(", ")}`),
+    shown.length ? h("ul", {class: "rows"}, shown.map(notice => noticeRow(notice, now))) : h("p", {class: "empty"}, emptyText),
+    ui.filter === "all" && removed.length > 0 && h("details", {class: "removed", ontoggle: event => {
+      if (event.target.open && !removedList.childElementCount) {
+        removedList.append(...removed.map(notice => h("li", null,
+          h("a", {href: notice.url, target: "_blank", rel: "noopener noreferrer"}, notice.title),
+          h("span", null, `${notice.reason} · ${notice.org} · ${shortDate(notice.posted)} 공고`))));
+      }
+    }}, h("summary", null, `제외한 공고 ${removed.length}건`), removedList),
+    h("p", {class: "foot"}, `나라장터에 최근 ${RULES.lookbackDays / 7}주 동안 올라온 공사·물품 공고입니다. 검색어: ${store.core.join(", ")}. `
+      + "한전SRM·LH·K-water 같은 다른 사이트의 공고는 회사 PC 프로그램에서 확인해 주세요."),
+  ];
+}
+
+function noticeRow(notice, now) {
+  const mark = store.marks[notice.no] || {}, opened = ui.open === notice.no;
+  const tone = notice.days === null ? "" : notice.days < RULES.prepMinDays ? "soon" : notice.days <= RULES.prepMaxDays ? "good" : "";
+  const dday = {"오늘마감": "오늘", "확인필요": "미정", "장기공고": "장기"}[notice.dday] || notice.dday;
+  const [date, time] = notice.due ? dueLabel(notice.due, now).split(" ") : ["마감일 확인"];
+  const verdict = {[POSSIBLE]: ["yes", "참가 가능"], [IMPOSSIBLE]: ["no", "지역제한 불가"], [CHECK]: ["", "지역 확인 필요"]}[notice.verdict];
+  const pick = (choice, name) => h("button", {class: name, "aria-pressed": String(mark.pick === choice), onclick: () => {
+    setMark(notice, {pick: mark.pick === choice ? "" : choice});
+    render();
+  }}, choice);
+  return h("li", {class: mark.pick === DECLINE ? "declined" : null},
+    h("div", {class: `when ${tone}`}, h("b", null, dday), date, time && h("br"), time),
+    h("div", null,
+      h("p", {class: "flags"}, h("span", {class: verdict[0]}, verdict[1]), isNew(notice, now) && h("span", {class: "new"}, "신규"),
+        h("span", {class: "kind"}, notice.kind)),
+      h("h2", null, notice.title),
+      h("p", {class: "org"}, notice.org),
+      h("p", {class: "money"}, [notice.amount ? won(notice.amount) : "금액 미공개", notice.capacity].filter(Boolean).join(" · ")),
+      h("div", {class: "pick"}, pick(JOIN, "join"), pick(DECLINE, "decline"),
+        h("button", {class: "more", "aria-expanded": String(opened), onclick: () => { ui.open = opened ? "" : notice.no; render(); }},
+          opened ? "접기" : "자세히"))),
+    opened && detailView(notice, mark));
+}
+
+function detailView(notice, mark) {
+  const regions = notice.region.split(", ");
+  const facts = [
+    ["공고번호", notice.id], ["공고일", notice.posted],
+    ["참가지역", regions.length > 6 ? `${regions.slice(0, 6).join(", ")} 외 ${regions.length - 6}곳` : notice.region || "확인하지 못했습니다"],
+    ["공동도급", notice.dutyNote], ["등록 마감", notice.registerBy], ["개찰", notice.opens],
+    ["계약", [notice.contract, notice.method].filter(Boolean).join(" · ")], ["업종·품명", notice.license], ["규격", notice.spec],
+    ["납품기한", notice.delivery], ["수요기관", notice.user === notice.org ? "" : notice.user],
+    ["문의", notice.tel && h("a", {href: `tel:${notice.tel.replace(/[^\d+]/g, "")}`}, [notice.officer, notice.tel].filter(Boolean).join(" "))],
+  ].filter(([, value]) => value);
+  const field = (name, props) => h(name === "memo" ? "textarea" : "input",
+    {value: mark[name] || "", oninput: event => setMark(notice, {[name]: event.target.value}), ...props});
+  return h("div", {class: "detail"},
+    h("dl", null, facts.map(([name, value]) => [h("dt", null, name), h("dd", null, value)])),
+    h("div", {class: "links"},
+      h("a", {class: "main", href: notice.url, target: "_blank", rel: "noopener noreferrer"}, "나라장터에서 공고 보기"),
+      notice.files.map(([name, url]) => h("a", {href: url, target: "_blank", rel: "noopener noreferrer"}, name))),
+    h("label", null, "담당자", field("manager", {autocomplete: "off"})),
+    h("label", null, "메모", h("small", null, "참가로 고르면 보고서의 비고에 나옵니다."), field("memo")));
+}
+
+function setMark(notice, change) {
+  const mark = {pick: "", manager: "", memo: "", ...store.marks[notice.no], ...change};
+  mark.notice = store.notices.find(item => item.no === notice.no) || mark.notice;
+  if (mark.pick || mark.manager || mark.memo) store.marks[notice.no] = mark;
+  else delete store.marks[notice.no];
+  save();
+}
+
+// ───────────── 보고서(회사 PC의 주간보고와 같은 구성) ─────────────
+function reportModel(now = kstNow()) {
+  const today = now.slice(0, 10), start = dayText(dayNumber(today) - 7);
+  const weekEnd = dayNumber(today) + (7 - new Date(dayNumber(today) * DAY).getUTCDay()) % 7;
+  const rows = Object.values(store.marks)
+    .filter(({pick, notice}) => pick === JOIN && !notice.cancelled && !(notice.due && dayNumber(notice.due) < dayNumber(today)))
+    .sort((a, b) => ((a.notice.due || "9999") < (b.notice.due || "9999") ? -1 : 1))
+    .map(({notice, manager, memo}) => ({
+      title: notice.title, sub: [notice.org, notice.capacity].filter(Boolean).join(" · "), memo: memo.trim(), manager: manager.trim(),
+      due: dueLabel(notice.due, now), dday: ddayOf(notice.due, now).text.replace("확인필요", "미정"), url: notice.url,
+      amount: notice.amount || (store.details[notice.id] || {}).amount || 0,
+      thisWeek: Boolean(notice.due) && dayNumber(notice.due) <= weekEnd,
+    }));
+  const week = rows.filter(row => row.thisWeek).length;
+  return {
+    title: "주간 입찰공고 보고", period: `보고 기간  ${longDate(start)} ~ ${longDate(today)}`, written: `작성일  ${today.replace(/-/g, ".")}`,
+    rows, total: `합계 ${rows.length}건${week ? ` · 이번 주 마감 ${week}건` : ""}`, amount: rows.reduce((sum, row) => sum + row.amount, 0),
+    none: `최근 공고(${+start.slice(5, 7)}/${+start.slice(8)}~${+today.slice(5, 7)}/${+today.slice(8)}) 중 들어갈 수 있는 공고가 없습니다.`,
+    opinion: store.opinion.trim(), fileName: `주간보고_${today}.pdf`,
+  };
+}
+
+function reportView() {
+  const model = reportModel(), today = kstNow().slice(0, 10);
+  const opinion = h("textarea", {value: store.opinion, "aria-label": "담당자 의견", placeholder: "여기에 의견을 적으면 보고서에 들어갑니다.",
+    oninput: event => { store.opinion = event.target.value; store.opinionDay = today; save(); }});
+  return [
+    h("section", {class: "panel report"},
+      h("h2", null, model.title),
+      h("div", {class: "meta"}, h("p", null, model.period), h("p", null, model.written)),
+      h("h3", null, `1. 참가 공고 (${model.rows.length}건)`),
+      model.rows.length ? [
+        h("ol", null, model.rows.map((row, index) => h("li", null, h("span", null, index + 1), h("div", null,
+          h("b", null, row.title), h("p", {class: "org"}, row.sub),
+          h("p", {class: "pair"}, h("span", null, `${row.due} (${row.dday})`), h("span", null, row.amount ? won(row.amount) : "금액 미공개")),
+          row.manager && h("p", null, `담당자: ${row.manager}`), row.memo && h("p", null, `비고: ${row.memo}`))))),
+        h("p", {class: "total pair"}, h("span", null, model.total), h("span", null, won(model.amount))),
+      ] : h("p", {class: "none"}, model.none),
+      h("h3", null, "2. 담당자 의견"), opinion,
+      store.opinion && store.opinionDay !== today && h("p", {class: "hint"}, `${shortDate(store.opinionDay)}에 적은 의견입니다. 이번 보고에 맞는지 확인해 주세요.`)),
+    h("div", {class: "send"},
+      h("button", {class: "primary", style: "margin-top:0", onclick: sendPdf}, "PDF로 보내기"),
+      h("button", {class: "second", onclick: sendText}, "글로 보내기"),
+      h("p", {class: "hint", style: "padding:12px 2px"}, "공고 화면에서 ‘참가’로 고른 마감 전 공고만 나옵니다.")),
+  ];
+}
+
+function reportText(model) {
+  const lines = [model.title, model.period, "", `1. 참가 공고 (${model.rows.length}건)`];
+  model.rows.forEach((row, index) => lines.push(
+    `${index + 1}) ${row.title}`, `- ${row.sub}`, `- 마감 ${row.due} (${row.dday}) / ${row.amount ? won(row.amount) : "금액 미공개"}`,
+    ...(row.manager ? [`- 담당자: ${row.manager}`] : []), ...(row.memo ? [`- 비고: ${row.memo}`] : []), row.url, ""));
+  lines.push(model.rows.length ? `${model.total} / ${won(model.amount)}` : model.none);
+  if (model.opinion) lines.push("", "2. 담당자 의견", model.opinion);
+  return lines.join("\n");
+}
+
+const onTouch = () => matchMedia("(pointer: coarse)").matches;
+
+async function share(data) {
+  try { await navigator.share(data); return true; }
+  catch (error) { return error.name === "AbortError"; } // 공유 창을 그냥 닫은 경우
+}
+
+async function sendText() {
+  const text = reportText(reportModel());
+  if (onTouch() && navigator.share && await share({text})) return;
+  try { await navigator.clipboard.writeText(text); toast("보고서 글을 복사했습니다. 붙여넣어 보내 주세요."); }
+  catch { toast("복사하지 못했습니다."); }
+}
+
+async function sendPdf() {
+  const model = reportModel();
+  const file = new File([buildPdf(drawReport(model))], model.fileName, {type: "application/pdf"});
+  if (onTouch() && navigator.canShare && navigator.canShare({files: [file]}) && await share({files: [file]})) return;
+  const link = h("a", {href: URL.createObjectURL(file), download: file.name});
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function wrapText(ctx, text, width) {
+  const lines = [], fits = part => ctx.measureText(part.trimEnd()).width <= width;
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (let word of paragraph.match(/\S+\s*/g) || []) {
+      if (line && !fits(line + word)) { lines.push(line.trimEnd()); line = ""; }
+      while (!fits(word)) { // 칸보다 긴 낱말은 글자 단위로 자른다
+        let cut = word.length - 1;
+        while (cut > 1 && !fits(word.slice(0, cut))) cut--;
+        lines.push(word.slice(0, cut));
+        word = word.slice(cut);
+      }
+      line += word;
+    }
+    lines.push(line.trimEnd());
+  }
+  return lines;
+}
+
+// A4(200dpi) 그림으로 그린다. 폰에는 PDF에 넣을 한글 글꼴이 없어 글자를 그림으로 넣는 방식을 쓴다.
+function drawReport(model) {
+  const W = 1654, H = 2339, M = 118, right = W - M, bottom = H - M, LINE = "#a6a6a6";
+  const columns = [["No", 74], ["공고명 / 발주처 / 비고", 770], ["마감 (D-day)", 224], ["추정금액(원)", 220], ["담당자", 130]];
+  const pages = [];
+  let ctx, y;
+  const newPage = () => {
+    const canvas = h("canvas", {width: W, height: H});
+    pages.push(canvas);
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "middle";
+    y = M;
+  };
+  const font = (size, bold) => { ctx.font = `${bold ? "700 " : ""}${size}px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; };
+  const write = (text, x, middle, {size = 26, bold = false, color = "#262626", align = "left"} = {}) => {
+    font(size, bold); ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(text, x, middle);
+  };
+  const box = (x, top, width, height, fill) => {
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, top, width, height); }
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.strokeRect(x, top, width, height);
+  };
+  const cells = (height, fill, paint) => {
+    let x = M;
+    columns.forEach(([name, width], index) => { box(x, y, width, height, fill); paint(index, x, width, name); x += width; });
+    y += height;
+  };
+  const tableHead = () => cells(54, "#e7e6e6", (_, x, width, name) => write(name, x + width / 2, y + 27, {bold: true, color: "#000", align: "center"}));
+  const heading = text => { if (y + 120 > bottom) newPage(); write(text, M, y + 24, {size: 31, bold: true, color: "#000"}); y += 60; };
+
+  newPage();
+  write(model.title, W / 2, y + 36, {size: 52, bold: true, color: "#000", align: "center"});
+  y += 128;
+  write(model.period, M, y); write(model.written, right, y, {align: "right"});
+  y += 26;
+  ctx.fillStyle = "#404040"; ctx.fillRect(M, y, right - M, 4);
+  y += 44;
+
+  heading(`1. 참가 공고 (${model.rows.length}건)`);
+  if (!model.rows.length) { write(model.none, M, y + 20, {size: 28, bold: true, color: "#c00000"}); y += 70; }
+  else {
+    tableHead();
+    model.rows.forEach((row, index) => {
+      font(26, true);
+      const titles = wrapText(ctx, row.title, columns[1][1] - 36);
+      font(24);
+      const notes = [...wrapText(ctx, row.sub, columns[1][1] - 36), ...(row.memo ? wrapText(ctx, `비고: ${row.memo}`, columns[1][1] - 36) : [])];
+      const height = (titles.length + notes.length) * 36 + 32;
+      if (y + height > bottom) { newPage(); tableHead(); }
+      const middle = y + height / 2;
+      cells(height, "", (column, x, width) => {
+        if (column === 0) write(index + 1, x + width / 2, middle, {align: "center"});
+        if (column === 1) {
+          titles.forEach((line, i) => write(line, x + 18, y + 34 + i * 36, {bold: true, color: "#000"}));
+          notes.forEach((line, i) => write(line, x + 18, y + 34 + (titles.length + i) * 36, {size: 24}));
+        }
+        if (column === 2) { write(row.due, x + width / 2, middle - 17, {align: "center", size: 25}); write(`(${row.dday})`, x + width / 2, middle + 19, {align: "center", size: 25}); }
+        if (column === 3) write(row.amount ? row.amount.toLocaleString("ko-KR") : "미공개", x + width - 16, middle, {align: "right"});
+        if (column === 4) wrapText(ctx, row.manager, width - 16).forEach((line, i, all) => write(line, x + width / 2, middle + (i - (all.length - 1) / 2) * 34, {align: "center"}));
+      });
+    });
+    if (y + 60 > bottom) newPage();
+    const before = columns[0][1] + columns[1][1] + columns[2][1];
+    box(M, y, right - M, 58, "#e7e6e6");
+    write(model.total, M + columns[0][1] + 18, y + 29, {bold: true, color: "#000"});
+    write(model.amount.toLocaleString("ko-KR"), M + before + columns[3][1] - 16, y + 29, {bold: true, color: "#000", align: "right"});
+    y += 58 + 48;
+  }
+
+  heading("2. 담당자 의견");
+  font(26);
+  let lines = wrapText(ctx, model.opinion, right - M - 44);
+  while (lines.length) { // 의견이 길면 다음 장으로 잇는다
+    if (y + 90 > bottom) newPage();
+    const count = Math.max(1, Math.min(lines.length, Math.floor((bottom - y - 44) / 40)));
+    box(M, y, right - M, Math.max(count * 40 + 44, 130));
+    lines.slice(0, count).forEach((line, i) => write(line, M + 22, y + 42 + i * 40));
+    lines = lines.slice(count);
+    if (lines.length) { newPage(); font(26); }
+  }
+  return pages;
+}
+
+function buildPdf(canvases) {
+  const bytesOf = text => Uint8Array.from(text, letter => letter.charCodeAt(0));
+  const parts = [], offsets = [];
+  let length = 0;
+  const push = part => { const bytes = typeof part === "string" ? bytesOf(part) : part; parts.push(bytes); length += bytes.length; };
+  const object = (number, ...body) => { offsets[number] = length; push(`${number} 0 obj\n`); body.forEach(push); push("\nendobj\n"); };
+  const stream = (number, dictionary, bytes) => object(number, `<< ${dictionary} /Length ${bytes.length} >>\nstream\n`, bytes, "\nendstream");
+
+  push("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  object(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  object(2, `<< /Type /Pages /Count ${canvases.length} /Kids [${canvases.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
+  canvases.forEach((canvas, i) => {
+    const page = 3 + i * 3;
+    object(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Contents ${page + 1} 0 R /Resources << /XObject << /Page ${page + 2} 0 R >> >> >>`);
+    stream(page + 1, "", bytesOf("q 595.28 0 0 841.89 0 0 cm /Page Do Q"));
+    stream(page + 2, `/Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
+      bytesOf(atob(canvas.toDataURL("image/jpeg", 0.92).split(",")[1])));
+  });
+  const count = 3 + canvases.length * 3, table = length;
+  push(`xref\n0 ${count}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}`);
+  push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${table}\n%%EOF\n`);
+  return new Blob(parts, {type: "application/pdf"});
+}
+
+// ───────────── 설정 ─────────────
+function settingsView() {
+  const words = text => [...new Set(text.split(/[,\n]+/).map(word => word.trim()).filter(Boolean))];
+  const {unread} = readLocations(store.locations);
+  const keyInput = h("input", {autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", placeholder: "새 인증키"});
+  const wordField = (name, label, hint) => h("label", null, label, h("small", null, hint),
+    h("textarea", {value: store[name].join(", "), onchange: event => {
+      const list = words(event.target.value);
+      store[name] = list.length || name === "exclude" ? list : RULES[name]; // 검색어를 다 지우면 기본값으로 돌린다
+      save();
+      render();
+      if (name === "core") refresh();
+      else toast("바꾼 내용을 목록에 반영했습니다.");
+    }}));
+  return [
+    h("section", {class: "panel"},
+      h("h2", null, "회사 소재지"),
+      h("p", {class: "hint"}, "본사와 나라장터에 등록한 지사를 쉼표로 이어 적습니다. 지역제한 공고의 참가 가능 여부를 정할 때 씁니다."),
+      h("textarea", {value: store.locations, "aria-label": "회사 소재지", placeholder: "예: 경기도 수원시, 부산광역시 해운대구", onchange: event => {
+        store.locations = event.target.value.trim(); save(); render();
+      }}),
+      unread.length > 0 && h("p", {class: "hint danger"}, `읽지 못한 주소: ${unread.join(", ")} (시·도부터 적어 주세요. 예: 경기도 수원시)`)),
+    h("section", {class: "panel"},
+      wordField("core", "검색어", "공고명에 이 단어가 들어간 공고를 받습니다."),
+      wordField("exclude", "제외 키워드", "공고명이나 업종에 이 단어가 있으면 목록에서 뺍니다.")),
+    h("section", {class: "panel"},
+      h("h2", null, "인증키"),
+      h("p", {class: "hint"}, `저장돼 있습니다 (끝 네 자리 ${store.key.slice(-4)}). 이 폰에만 있습니다.`),
+      ui.editKey ? [keyInput, h("button", {class: "second", onclick: () => {
+        if (!keyInput.value.trim()) return keyInput.focus();
+        store.key = readKey(keyInput.value); save();
+        ui.editKey = false; ui.tab = "list"; refresh();
+      }}, "저장하고 공고 받기")] : h("button", {class: "second", onclick: () => { ui.editKey = true; render(); }}, "인증키 바꾸기")),
+    h("section", {class: "panel"},
+      h("h2", null, "저장된 내용 지우기"),
+      h("p", {class: "hint"}, "인증키와 참가·불가 표시, 메모, 의견을 이 폰에서 모두 지웁니다. 되돌릴 수 없습니다."),
+      h("button", {class: "second danger", onclick: () => {
+        if (!confirm("인증키와 적어 둔 내용을 모두 지울까요? 되돌릴 수 없습니다.")) return;
+        localStorage.removeItem(STORE_NAME);
+        store = emptyStore(); ui.tab = "list"; render();
+      }}, "모두 지우기")),
+  ];
+}
+
+document.getElementById("tabs").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  ui.tab = button.dataset.tab;
+  scrollTo(0, 0);
+  render();
+});
+document.addEventListener("input", event => { if (event.target.tagName === "TEXTAREA") fit(event.target); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (!ui.open && ui.tab === "list") render(); refreshIfOld(); } });
+render();
+refreshIfOld();
+</script>
+</body>
+</html>
